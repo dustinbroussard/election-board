@@ -40,7 +40,6 @@ function App() {
   const currentMode = state.currentMode;
   const modeState = state.modes[currentMode];
   const modeDefinition = MODE_DEFINITIONS[currentMode];
-  const modeCatalog = MODE_CATALOG[currentMode];
   const tallies = useMemo(() => computeTallies(currentMode, modeState), [currentMode, modeState]);
 
   // URL Hydration
@@ -71,7 +70,7 @@ function App() {
         window.history.replaceState({}, '', window.location.pathname);
       }
     }
-  }, []);
+  }, [currentMode, dispatch]);
 
   const visibleRaces = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -101,9 +100,11 @@ function App() {
     stateFilter,
   ]);
 
-  useEffect(() => {
+  const [prevMode, setPrevMode] = useState(currentMode);
+  if (currentMode !== prevMode) {
+    setPrevMode(currentMode);
     setSelectedRaceId(null);
-  }, [currentMode]);
+  }
 
   const handleCopy = useCallback(async (value: string, label: string) => {
     try {
@@ -239,7 +240,6 @@ function App() {
           />
 
           <MapContainer
-            state={state}
             dispatch={dispatch}
             currentMode={currentMode}
             modeState={modeState}

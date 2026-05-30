@@ -5,7 +5,6 @@ import { Map as MapIcon, LayoutGrid, RotateCcw } from 'lucide-react';
 import { AppState, Action, ModeState } from '../../types';
 
 interface MapContainerProps {
-  state: AppState;
   dispatch: React.Dispatch<Action>;
   currentMode: string;
   modeState: ModeState;
@@ -14,7 +13,6 @@ interface MapContainerProps {
 }
 
 export function MapContainer({
-  state,
   dispatch,
   currentMode,
   modeState,

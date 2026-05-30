@@ -124,7 +124,7 @@ export function TileMap({
         </div>
       );
     });
-  }, [modeCatalog, modeState, currentMode]);
+  }, [modeCatalog, modeState, currentMode, cycleRace, setSelectedRaceId]);
 
   return (
     <div className="tile-map-wrapper">

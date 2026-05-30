@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTimeline } from '../../hooks/useTimeline';
 import { AppState, Action } from '../../types';
-import { Play, Pause, SkipBack, SkipForward, FastForward } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward } from 'lucide-react';
 
 interface PlaybackControlsProps {
   state: AppState;

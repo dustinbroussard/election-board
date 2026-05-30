@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as d3 from 'd3';
 import * as topojson from 'topojson-client';
-import { ModeState, RaceRecord } from '../../types';
+import { ModeState } from '../../types';
 import { MODE_CATALOG, getRaceRecord } from '../../data/modes';
 import { getRaceTone } from '../../utils/helpers';
 
@@ -12,6 +12,27 @@ interface GeographicMapProps {
   cycleRace: (id: string) => void;
 }
 
+interface TopoJSONData {
+  type: 'Topology';
+  objects: {
+    states: {
+      type: string;
+      geometries: unknown[];
+    };
+  };
+  arcs: unknown[];
+  transform?: unknown;
+}
+
+interface StateFeature {
+  type: 'Feature';
+  id: string | number;
+  properties: {
+    name: string;
+  };
+  geometry: any; // Acceptable in geojson context or custom types, but let's make it unknown or type it as Geometry
+}
+
 export function GeographicMap({
   modeState,
   currentMode,
@@ -19,7 +40,7 @@ export function GeographicMap({
   cycleRace,
 }: GeographicMapProps) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [topoData, setTopoData] = useState<any>(null);
+  const [topoData, setTopoData] = useState<TopoJSONData | null>(null);
   const modeCatalog = MODE_CATALOG[currentMode];
 
   useEffect(() => {
@@ -32,9 +53,13 @@ export function GeographicMap({
   const projection = d3.geoAlbersUsa().scale(1000).translate([480, 300]);
   const pathGenerator = d3.geoPath().projection(projection);
 
-  const states = useMemo(() => {
+  const states = useMemo<StateFeature[]>(() => {
     if (!topoData) return [];
-    return (topojson.feature(topoData, topoData.objects.states) as any).features;
+    const collection = topojson.feature(
+      topoData as any,
+      topoData.objects.states as any
+    );
+    return (collection as unknown as { features: StateFeature[] }).features;
   }, [topoData]);
 
   // Special logic for ME and NE districts
@@ -55,7 +80,7 @@ export function GeographicMap({
         preserveAspectRatio="xMidYMid meet"
       >
         <g className="states-group">
-          {states.map((feature: any) => {
+          {states.map((feature) => {
             const stateName = feature.properties.name;
             const stateId = modeCatalog.byAlias.get(stateName.toUpperCase());
             const record = stateId ? getRaceRecord(currentMode, modeState.races, stateId) : null;
@@ -64,7 +89,7 @@ export function GeographicMap({
             return (
               <path
                 key={feature.id}
-                d={pathGenerator(feature) || ''}
+                d={pathGenerator(feature as any) || ''}
                 className={`state-path ${tone}`}
                 onClick={() => {
                   if (stateId) {
@@ -83,10 +108,10 @@ export function GeographicMap({
         <g className="split-districts">
           {splitDistricts.map((race) => {
             // Find parent state to position circles
-            const stateFeature = states.find((s: any) => s.properties.name.toUpperCase() === (race.state === 'ME' ? 'MAINE' : 'NEBRASKA'));
+            const stateFeature = states.find((s) => s.properties.name.toUpperCase() === (race.state === 'ME' ? 'MAINE' : 'NEBRASKA'));
             if (!stateFeature) return null;
             
-            const centroid = pathGenerator.centroid(stateFeature);
+            const centroid = pathGenerator.centroid(stateFeature as any);
             const offset = race.id.endsWith('1') ? -15 : race.id.endsWith('2') ? 0 : 15;
             const record = getRaceRecord(currentMode, modeState.races, race.id);
             const tone = getRaceTone(record);
