@@ -16,9 +16,10 @@ interface TopbarProps {
   state: AppState;
   dispatch: Dispatch<Action>;
   currentMode: string;
+  onModeChange: (mode: string) => void;
 }
 
-export function Topbar({ state, dispatch, currentMode }: TopbarProps) {
+export function Topbar({ state, dispatch, currentMode, onModeChange }: TopbarProps) {
   return (
     <header className="topbar">
       <div>
@@ -46,11 +47,11 @@ export function Topbar({ state, dispatch, currentMode }: TopbarProps) {
             <button
               key={mode}
               className={`mode-button${mode === currentMode ? ' is-active' : ''}`}
-              onClick={() => dispatch({ type: 'switch-mode', mode })}
+              onClick={() => onModeChange(mode)}
               role="tab"
               aria-selected={mode === currentMode}
             >
-              {(MODE_DEFINITIONS[mode] as any).shortLabel}
+              {MODE_DEFINITIONS[mode].shortLabel}
             </button>
           ))}
         </div>

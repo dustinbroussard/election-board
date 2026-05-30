@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { GeographicMap } from './GeographicMap';
 import { TileMap } from './TileMap';
 import { Map as MapIcon, LayoutGrid, RotateCcw } from 'lucide-react';
-import { AppState, Action, ModeState } from '../../types';
+import { Action, ModeState } from '../../types';
 
 interface MapContainerProps {
   dispatch: React.Dispatch<Action>;

@@ -69,6 +69,15 @@ export interface ScenarioResult {
   warnings: ScenarioIssue[];
 }
 
+export type ScenarioKind = 'invalid' | 'single-mode' | 'full-app';
+
+export interface ParsedScenarioResult extends ScenarioResult {
+  recognizedCount: number;
+  kind: ScenarioKind;
+  currentMode?: string;
+  modes: Record<string, ModeState>;
+}
+
 export interface ScenarioIssue {
   level: 'error' | 'warning';
   message: string;
@@ -108,6 +117,6 @@ export type Action =
   | { type: 'reset-race'; mode: string; id: string }
   | { type: 'reset-mode'; mode: string }
   | { type: 'reset-all' }
-  | { type: 'apply-scenario'; result: ScenarioResult; merge: boolean }
+  | { type: 'apply-scenario'; result: ParsedScenarioResult; merge: boolean }
   | { type: 'undo' }
   | { type: 'hydrate'; state: AppState };

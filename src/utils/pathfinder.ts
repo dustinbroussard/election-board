@@ -1,4 +1,4 @@
-import { RaceDefinition, ModeState, Party, RaceRecord, WinningPath } from '../types';
+import { RaceDefinition, ModeState, Party, WinningPath } from '../types';
 import { getRaceRecord } from '../data/modes';
 
 export function computePathAnalysis(

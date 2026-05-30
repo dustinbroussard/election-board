@@ -555,6 +555,39 @@ h3 { font-size: 1.5rem; }
 .is-presentation .layout { grid-template-columns: 1fr; }
 .is-presentation .topbar { display: none; }
 
+.exit-presentation-fab {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  z-index: 9999;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--fg);
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  font-size: 0.9rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition: var(--transition);
+  animation: slide-up 0.4s ease-out both;
+}
+
+.exit-presentation-fab:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 20px 38px -10px rgba(0, 0, 0, 0.15);
+  border-color: var(--fg-muted);
+}
+
+.exit-presentation-fab:active {
+  transform: translateY(-2px) scale(0.98);
+}
+
+
 /* Map Visualization Module */
 .map-container-panel {
   display: flex;
@@ -713,8 +746,14 @@ h3 { font-size: 1.5rem; }
 .tile-districts {
   position: absolute;
   bottom: 2px;
+  left: 2px;
+  right: 2px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 2px;
+  max-height: 24px;
+  overflow: hidden;
 }
 
 .mini-dot {

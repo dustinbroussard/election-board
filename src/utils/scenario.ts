@@ -13,9 +13,13 @@ import {
   RaceStatus,
   Party,
   ScenarioIssue,
-  ScenarioResult,
   RaceDefinition,
+  ParsedScenarioResult,
 } from '../types';
+
+type RawModeState = Partial<Omit<ModeState, 'races'>> & {
+  races?: unknown;
+};
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
@@ -141,7 +145,7 @@ function validateRacePatch(mode: string, raceId: string, patch: Partial<RaceReco
   }
 }
 
-function finalizeModeScenario(mode: string, context: ShorthandContext, activeMode: string): ScenarioResult & { recognizedCount: number; kind: string } {
+function finalizeModeScenario(mode: string, context: ShorthandContext, activeMode: string): ParsedScenarioResult {
   Object.entries(context.races).forEach(([raceId, patch]) => {
     delete patch._winnerSet;
     delete patch._statusSet;
@@ -165,13 +169,22 @@ function finalizeModeScenario(mode: string, context: ShorthandContext, activeMod
     notes: context.notes,
     source: context.source,
     races: context.races as Record<string, Partial<RaceRecord>>,
+    modes: {
+      [mode]: {
+        title: context.title,
+        notes: context.notes,
+        source: context.source,
+        createdAt: context.createdAt,
+        races: context.races as Record<string, Partial<RaceRecord>>,
+      },
+    },
     recognizedCount: Object.keys(context.races).length,
     errors: context.errors,
     warnings: context.warnings,
   };
 }
 
-function parseShorthand(text: string, activeMode: string): ScenarioResult & { recognizedCount: number; kind: string } {
+function parseShorthand(text: string, activeMode: string): ParsedScenarioResult {
   const context: ShorthandContext = {
     title: '',
     notes: '',
@@ -303,16 +316,17 @@ function parseShorthand(text: string, activeMode: string): ScenarioResult & { re
   return finalizeModeScenario(mode, context, activeMode);
 }
 
-function normalizeModeState(mode: string, rawModeState: any, issues: ScenarioIssue[]): ModeState {
+function normalizeModeState(mode: string, rawModeState: unknown, issues: ScenarioIssue[]): ModeState {
+  const source = (rawModeState || {}) as RawModeState;
   const modeState: ModeState = {
-    title: String(rawModeState?.title || ''),
-    notes: String(rawModeState?.notes || ''),
-    source: String(rawModeState?.source || ''),
-    createdAt: rawModeState?.createdAt || null,
+    title: String(source.title || ''),
+    notes: String(source.notes || ''),
+    source: String(source.source || ''),
+    createdAt: typeof source.createdAt === 'string' ? source.createdAt : null,
     races: {},
   };
 
-  const rawRaces = rawModeState?.races;
+  const rawRaces = source.races;
 
   if (!rawRaces || typeof rawRaces !== 'object' || Array.isArray(rawRaces)) {
     issues.push(createIssue('error', `Mode '${mode}' is missing a valid races object`));
@@ -360,12 +374,12 @@ function normalizeModeState(mode: string, rawModeState: any, issues: ScenarioIss
   return modeState;
 }
 
-function parseJson(text: string, activeMode: string): ScenarioResult & { recognizedCount: number; kind: string; currentMode?: string; modes: Record<string, ModeState> } {
-  let parsed: any;
+function parseJson(text: string, activeMode: string): ParsedScenarioResult {
+  let parsed: unknown;
 
   try {
     parsed = JSON.parse(text);
-  } catch (error: any) {
+  } catch (error: unknown) {
     return {
       kind: 'invalid',
       format: 'json',
@@ -374,7 +388,7 @@ function parseJson(text: string, activeMode: string): ScenarioResult & { recogni
       notes: null,
       source: null,
       races: {},
-      errors: [createIssue('error', `Malformed JSON: ${error.message}`)],
+      errors: [createIssue('error', `Malformed JSON: ${error instanceof Error ? error.message : 'unknown parse error'}`)],
       warnings: [],
       recognizedCount: 0,
       modes: {},
@@ -382,12 +396,13 @@ function parseJson(text: string, activeMode: string): ScenarioResult & { recogni
   }
 
   const issues: ScenarioIssue[] = [];
+  const parsedRecord = parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : null;
 
-  if (parsed && typeof parsed === 'object' && parsed.modes) {
-    const currentMode = normalizeMode(parsed.currentMode) || activeMode;
+  if (parsedRecord?.modes && typeof parsedRecord.modes === 'object') {
+    const currentMode = normalizeMode(String(parsedRecord.currentMode || '')) || activeMode;
     const modes = createInitialModesState();
 
-    Object.entries(parsed.modes).forEach(([mode, rawModeState]) => {
+    Object.entries(parsedRecord.modes).forEach(([mode, rawModeState]) => {
       const normalizedMode = normalizeMode(mode);
 
       if (!normalizedMode) {
@@ -417,7 +432,7 @@ function parseJson(text: string, activeMode: string): ScenarioResult & { recogni
     };
   }
 
-  const mode = normalizeMode(parsed?.mode);
+  const mode = normalizeMode(String(parsedRecord?.mode || ''));
 
   if (!mode) {
     return {
@@ -428,14 +443,14 @@ function parseJson(text: string, activeMode: string): ScenarioResult & { recogni
       notes: null,
       source: null,
       races: {},
-      errors: [createIssue('error', `Mode '${parsed?.mode}' is not supported`, 0)],
+      errors: [createIssue('error', `Mode '${String(parsedRecord?.mode || '')}' is not supported`, 0)],
       warnings: [],
       recognizedCount: 0,
       modes: {},
     };
   }
 
-  const modeState = normalizeModeState(mode, parsed, issues);
+  const modeState = normalizeModeState(mode, parsedRecord, issues);
 
   if (mode !== activeMode) {
     issues.push(
@@ -461,7 +476,7 @@ function parseJson(text: string, activeMode: string): ScenarioResult & { recogni
   };
 }
 
-export function parseScenarioInput(text: string, activeMode: string): ScenarioResult & { recognizedCount: number; kind: string; currentMode?: string; modes: Record<string, ModeState> } {
+export function parseScenarioInput(text: string, activeMode: string): ParsedScenarioResult {
   const trimmed = String(text || '').trim();
 
   if (!trimmed) {
@@ -484,10 +499,10 @@ export function parseScenarioInput(text: string, activeMode: string): ScenarioRe
     return parseJson(trimmed, activeMode);
   }
 
-  return parseShorthand(trimmed, activeMode) as any;
+  return parseShorthand(trimmed, activeMode);
 }
 
-export function applyScenarioToState(state: AppState, parsedScenario: any, merge: boolean): AppState {
+export function applyScenarioToState(state: AppState, parsedScenario: ParsedScenarioResult, merge: boolean): AppState {
   if (parsedScenario.errors.length > 0) {
     return state;
   }
@@ -587,7 +602,7 @@ export function serializeModeToJson(mode: string, modeState: ModeState): string 
   );
 }
 
-export function summarizeValidation(result: any) {
+export function summarizeValidation(result: ParsedScenarioResult | null) {
   if (!result) return null;
 
   return {
@@ -603,7 +618,7 @@ export function computeTallies(mode: string, modeState: ModeState) {
   const definition = MODE_DEFINITIONS[mode];
 
   const tally = definition.races.reduce(
-    (accumulator: any, race: RaceDefinition) => {
+    (accumulator, race: RaceDefinition) => {
       const patch = (modeState.races[race.id] || getRaceDefaults()) as RaceRecord;
 
       if (patch.winner === 'D') {
@@ -626,6 +641,7 @@ export function computeTallies(mode: string, modeState: ModeState) {
       projected: 0,
       called: 0,
       threshold: definition.threshold,
+      leader: null as Party,
     },
   );
 

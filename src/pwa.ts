@@ -1,5 +1,9 @@
 const PWA_SW_URL = '/sw.js';
 
+interface NavigatorWithStandalone extends Navigator {
+  standalone?: boolean;
+}
+
 export function registerServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return;
 
@@ -24,8 +28,10 @@ export function registerServiceWorker(): void {
 }
 
 export function isStandaloneMode(): boolean {
+  const navigatorWithStandalone = window.navigator as NavigatorWithStandalone;
+
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as any).standalone === true
+    navigatorWithStandalone.standalone === true
   );
 }

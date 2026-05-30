@@ -1,22 +1,20 @@
 import React, { useState } from 'react';
 import { useScenarios } from '../../hooks/useScenarios';
-import { AppState, Action, ModeState } from '../../types';
-import { FolderHeart, Save, Trash2, Edit2, Play } from 'lucide-react';
+import { Action, ModeState, ParsedScenarioResult, SavedScenario } from '../../types';
+import { FolderHeart, Save, Trash2, Play } from 'lucide-react';
 
 interface ScenarioLibraryProps {
-  state: AppState;
   dispatch: React.Dispatch<Action>;
   currentMode: string;
   modeState: ModeState;
 }
 
 export function ScenarioLibrary({
-  state,
   dispatch,
   currentMode,
   modeState
 }: ScenarioLibraryProps) {
-  const { scenarios, saveScenario, deleteScenario, renameScenario } = useScenarios();
+  const { scenarios, saveScenario, deleteScenario } = useScenarios();
   const [newTitle, setNewTitle] = useState('');
 
   const handleSave = () => {
@@ -25,7 +23,7 @@ export function ScenarioLibrary({
     setNewTitle('');
   };
 
-  const handleLoad = (scenario: any) => {
+  const handleLoad = (scenario: SavedScenario) => {
     // Only load if mode matches or user confirms
     if (scenario.mode !== currentMode) {
       if (!confirm(`Switch to ${scenario.mode} and load scenario?`)) return;
@@ -33,13 +31,18 @@ export function ScenarioLibrary({
     }
     
     // We construct a mock ScenarioResult to use apply-scenario
-    const result = {
-      format: 'json' as const,
+    const result: ParsedScenarioResult = {
+      kind: 'single-mode',
+      format: 'json',
       mode: scenario.mode,
       title: scenario.title,
       notes: scenario.notes || '',
       source: '',
       races: scenario.state.races,
+      modes: {
+        [scenario.mode]: scenario.state,
+      },
+      recognizedCount: Object.keys(scenario.state.races).length,
       errors: [],
       warnings: []
     };

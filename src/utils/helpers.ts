@@ -33,8 +33,8 @@ export async function copyText(value: string): Promise<void> {
   await navigator.clipboard.writeText(value);
 }
 
-export function formatIssue(issue: { lineNumber?: number; message: string }): string {
-  return issue.lineNumber ? `Line ${issue.lineNumber}: ${issue.message}` : issue.message;
+export function formatIssue(issue: { line?: number; message: string }): string {
+  return issue.line ? `Line ${issue.line}: ${issue.message}` : issue.message;
 }
 
 export function getRaceTone(record: RaceRecord): string {

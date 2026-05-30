@@ -1,24 +1,30 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { SavedScenario, ModeState } from '../types';
+import { clone } from '../utils/helpers';
 
 const STORAGE_KEY = 'election-board-library:v1';
 
 export function useScenarios() {
   const [scenarios, setScenarios] = useState<SavedScenario[]>(() => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      try {
-        return JSON.parse(raw);
-      } catch (e) {
-        console.error('Failed to load scenarios', e);
-      }
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      console.error('Failed to load scenarios', e);
+      return [];
     }
-    return [];
   });
 
   const saveScenarios = useCallback((list: SavedScenario[]) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    setScenarios(list);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      setScenarios(list);
+    } catch (error) {
+      console.error('Failed to save scenarios', error);
+    }
   }, []);
 
   const saveScenario = useCallback((title: string, mode: string, state: ModeState, notes?: string) => {
@@ -28,7 +34,7 @@ export function useScenarios() {
       notes,
       timestamp: new Date().toISOString(),
       mode,
-      state: JSON.parse(JSON.stringify(state)), // Deep clone
+      state: clone(state),
     };
 
     const updated = [newScenario, ...scenarios];
@@ -37,12 +43,12 @@ export function useScenarios() {
   }, [scenarios, saveScenarios]);
 
   const deleteScenario = useCallback((id: string) => {
-    const updated = scenarios.filter(s => s.id !== id);
+    const updated = scenarios.filter((s) => s.id !== id);
     saveScenarios(updated);
   }, [scenarios, saveScenarios]);
 
   const renameScenario = useCallback((id: string, newTitle: string) => {
-    const updated = scenarios.map(s => s.id === id ? { ...s, title: newTitle } : s);
+    const updated = scenarios.map((s) => s.id === id ? { ...s, title: newTitle } : s);
     saveScenarios(updated);
   }, [scenarios, saveScenarios]);
 
@@ -50,6 +56,6 @@ export function useScenarios() {
     scenarios,
     saveScenario,
     deleteScenario,
-    renameScenario
+    renameScenario,
   };
 }

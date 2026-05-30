@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
-import { FILTER_STATES, MODE_CATALOG, MODE_DEFINITIONS, getRaceRecord } from './data/modes';
+import { FILTER_STATES, MODE_DEFINITIONS, getRaceRecord } from './data/modes';
 import {
   computeTallies,
   parseScenarioInput,
@@ -14,6 +14,7 @@ import { RaceStatus, ValidationSummary, RaceDefinition } from './types';
 import { decodeScenario } from './utils/sharing';
 
 // Components
+import { EyeOff } from 'lucide-react';
 import { Topbar } from './components/layout/Topbar';
 import { Scoreboard } from './components/layout/Scoreboard';
 import { InstallBanner } from './components/layout/InstallBanner';
@@ -55,12 +56,23 @@ function App() {
         dispatch({ 
           type: 'apply-scenario', 
           result: {
+            kind: 'single-mode',
             format: 'json',
             mode: decoded.mode,
             title: decoded.title,
             notes: '',
             source: 'Shared Link',
             races: decoded.races,
+            modes: {
+              [decoded.mode]: {
+                title: decoded.title,
+                notes: '',
+                source: 'Shared Link',
+                createdAt: new Date().toISOString(),
+                races: decoded.races,
+              },
+            },
+            recognizedCount: Object.keys(decoded.races).length,
             errors: [],
             warnings: []
           }, 
@@ -71,6 +83,18 @@ function App() {
       }
     }
   }, [currentMode, dispatch]);
+
+  // Handle escape key to exit presentation mode
+  useEffect(() => {
+    if (!state.ui.presentationMode) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        dispatch({ type: 'toggle-presentation' });
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [state.ui.presentationMode, dispatch]);
 
   const visibleRaces = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase();
@@ -100,11 +124,13 @@ function App() {
     stateFilter,
   ]);
 
-  const [prevMode, setPrevMode] = useState(currentMode);
-  if (currentMode !== prevMode) {
-    setPrevMode(currentMode);
-    setSelectedRaceId(null);
-  }
+  const handleModeChange = useCallback(
+    (mode: string) => {
+      setSelectedRaceId(null);
+      dispatch({ type: 'switch-mode', mode });
+    },
+    [dispatch],
+  );
 
   const handleCopy = useCallback(async (value: string, label: string) => {
     try {
@@ -199,7 +225,12 @@ function App() {
 
   return (
     <div className={`app-shell${state.ui.presentationMode ? ' is-presentation' : ''}`}>
-      <Topbar state={state} dispatch={dispatch} currentMode={currentMode} />
+      <Topbar
+        state={state}
+        dispatch={dispatch}
+        currentMode={currentMode}
+        onModeChange={handleModeChange}
+      />
 
       <InstallBanner installPrompt={installPrompt} handleInstall={handleInstall} />
 
@@ -322,7 +353,6 @@ function App() {
         {!state.ui.presentationMode ? (
           <aside className="sidebar-column">
             <ScenarioLibrary 
-              state={state} 
               dispatch={dispatch} 
               currentMode={currentMode} 
               modeState={modeState} 
@@ -348,6 +378,18 @@ function App() {
       </main>
 
       <PlaybackControls state={state} dispatch={dispatch} />
+
+      {state.ui.presentationMode && (
+        <button
+          className="exit-presentation-fab"
+          onClick={() => dispatch({ type: 'toggle-presentation' })}
+          title="Exit Presentation Mode (Esc)"
+          aria-label="Exit Presentation Mode"
+        >
+          <EyeOff size={18} />
+          <span>Exit Presentation</span>
+        </button>
+      )}
     </div>
   );
 }

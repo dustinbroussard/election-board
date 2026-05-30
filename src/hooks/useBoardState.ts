@@ -1,4 +1,4 @@
-import { useEffect, useReducer, Dispatch } from 'react';
+import { useEffect, useReducer, useRef, Dispatch } from 'react';
 import { createEmptyModeState, createInitialModesState } from '../data/modes';
 import { applyScenarioToState } from '../utils/scenario';
 import { clone } from '../utils/helpers';
@@ -154,6 +154,7 @@ function reducer(state: AppState, action: Action): AppState {
 
 export function useBoardState(): [AppState, Dispatch<Action>] {
   const [state, dispatch] = useReducer(reducer, undefined, buildInitialState);
+  const initialPersistenceSkipped = useRef(false);
 
   useEffect(() => {
     try {
@@ -173,20 +174,29 @@ export function useBoardState(): [AppState, Dispatch<Action>] {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        currentMode: state.currentMode,
-        modes: state.modes,
-        history: state.history,
-        ui: {
-          presentationMode: state.ui.presentationMode,
-          scenarioDraft: state.ui.scenarioDraft,
-          showPaths: state.ui.showPaths,
-          isPlaybackMode: state.ui.isPlaybackMode,
-        },
-      }),
-    );
+    if (!initialPersistenceSkipped.current) {
+      initialPersistenceSkipped.current = true;
+      return;
+    }
+
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          currentMode: state.currentMode,
+          modes: state.modes,
+          history: state.history,
+          ui: {
+            presentationMode: state.ui.presentationMode,
+            scenarioDraft: state.ui.scenarioDraft,
+            showPaths: state.ui.showPaths,
+            isPlaybackMode: state.ui.isPlaybackMode,
+          },
+        }),
+      );
+    } catch (error) {
+      console.error('Failed to persist board state', error);
+    }
   }, [state]);
 
   return [state, dispatch];

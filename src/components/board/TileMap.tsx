@@ -73,11 +73,27 @@ export function TileMap({
 }: TileMapProps) {
   const modeCatalog = MODE_CATALOG[currentMode];
 
-  const gridTiles = useMemo(() => {
-    // Group races by state code to handle districts as sub-tiles or indicators
-    const states = modeCatalog.races.filter(r => r.state && !r.id.includes('-') || r.id.includes('-AL'));
-    const districts = modeCatalog.races.filter(r => r.id.includes('-') && !r.id.includes('-AL'));
+  const { states, districts } = useMemo(() => {
+    if (currentMode === 'senate') {
+      return {
+        states: modeCatalog.races.filter(r => r.id.endsWith('-S1')),
+        districts: modeCatalog.races.filter(r => r.id.endsWith('-S2')),
+      };
+    }
+    if (currentMode === 'house') {
+      return {
+        states: modeCatalog.races.filter(r => r.id.endsWith('-01') || r.id.endsWith('-AL')),
+        districts: modeCatalog.races.filter(r => r.id.includes('-') && !r.id.endsWith('-01') && !r.id.endsWith('-AL')),
+      };
+    }
+    // electoral:
+    return {
+      states: modeCatalog.races.filter(r => r.state && !r.id.includes('-') || r.id.includes('-AL')),
+      districts: modeCatalog.races.filter(r => r.id.includes('-') && !r.id.includes('-AL')),
+    };
+  }, [modeCatalog, currentMode]);
 
+  const gridTiles = useMemo(() => {
     return states.map((race) => {
       const pos = STATE_GRID[race.state];
       if (!pos) return null;
@@ -86,6 +102,11 @@ export function TileMap({
       const tone = getRaceTone(record);
       
       const stateDistricts = districts.filter(d => d.state === race.state);
+      const totalSeats = currentMode === 'senate' 
+        ? 2 
+        : currentMode === 'house'
+        ? modeCatalog.races.filter(r => r.state === race.state).length
+        : race.value;
 
       return (
         <div
@@ -101,7 +122,9 @@ export function TileMap({
           }}
         >
           <span className="tile-code">{race.state}</span>
-          <span className="tile-ev">{race.value}</span>
+          <span className="tile-ev" style={{ fontSize: '0.55rem' }}>
+            {totalSeats} {currentMode === 'electoral' ? 'EV' : 'Seats'}
+          </span>
           
           {stateDistricts.length > 0 && (
             <div className="tile-districts">
@@ -116,6 +139,7 @@ export function TileMap({
                         setSelectedRaceId(d.id);
                         cycleRace(d.id);
                     }}
+                    title={d.name}
                    />
                  );
               })}
@@ -124,7 +148,7 @@ export function TileMap({
         </div>
       );
     });
-  }, [modeCatalog, modeState, currentMode, cycleRace, setSelectedRaceId]);
+  }, [states, districts, modeState, currentMode, cycleRace, setSelectedRaceId, modeCatalog]);
 
   return (
     <div className="tile-map-wrapper">
